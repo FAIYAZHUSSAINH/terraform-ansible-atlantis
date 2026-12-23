@@ -1,0 +1,75 @@
+---
+- name: Verify Ubuntu compatibility
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution == "Ubuntu"
+      - ansible_distribution_version == "24.04"
+    fail_msg: "This MongoDB role requires Ubuntu 24.04."
+
+- name: Install required packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - gnupg
+      - ca-certificates
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create APT keyrings directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Download MongoDB GPG key
+  ansible.builtin.get_url:
+    url: "{{ mongodb_key_url }}"
+    dest: "{{ mongodb_key_path }}"
+    mode: '0644'
+
+- name: Add MongoDB repository
+  ansible.builtin.apt_repository:
+    repo: "{{ mongodb_repository }}"
+    filename: mongodb-org
+    state: present
+    update_cache: true
+
+- name: Install MongoDB
+  ansible.builtin.apt:
+    name: "{{ mongodb_package }}"
+    state: present
+
+- name: Start and enable MongoDB
+  ansible.builtin.service:
+    name: "{{ mongodb_service }}"
+    state: started
+    enabled: true
+
+- name: Configure MongoDB
+  ansible.builtin.template:
+    src: mongod.conf.j2
+    dest: /etc/mongod.conf
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+  notify: Restart MongoDB
+
+- name: Apply configuration
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify MongoDB
+  ansible.builtin.command:
+    argv:
+      - mongosh
+      - --quiet
+      - --port
+      - "{{ mongodb_port | string }}"
+      - --eval
+      - "db.runCommand({ping: 1})"
+  register: mongodb_ping
+  changed_when: false
+  until: mongodb_ping.rc == 0
+  retries: 10
+  delay: 2

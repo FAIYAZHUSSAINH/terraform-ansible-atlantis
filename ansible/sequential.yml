@@ -1,0 +1,36 @@
+---
+- name: Configure servers sequentially
+  hosts: all
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Wait for connection
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+      tags: always
+
+    - name: Gather facts
+      ansible.builtin.setup:
+      tags: always
+
+  tasks:
+    - name: Configure Nginx
+      ansible.builtin.import_role:
+        name: nginx
+      when: "'web' in group_names"
+      tags: nginx
+
+    - name: Configure LVM
+      ansible.builtin.import_role:
+        name: disk_partitioning
+      when: "'storage' in group_names"
+      tags: storage
+
+    - name: Configure MongoDB
+      ansible.builtin.import_role:
+        name: mongodb
+      when: "'database' in group_names"
+      tags: mongodb

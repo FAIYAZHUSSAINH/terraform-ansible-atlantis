@@ -1,0 +1,16 @@
+---
+disk_device: /dev/disk/by-id/google-ansible-data-disk
+disk_partition: "{{ disk_device }}-part1"
+
+disk_packages:
+  - parted
+  - lvm2
+  - e2fsprogs
+
+vg_name: vg_data
+lv_name: lv_data
+lv_size: 5G
+
+filesystem_type: ext4
+mount_point: /data
+boot_disk_device: "/dev/disk/by-id/google-{{ inventory_hostname }}"

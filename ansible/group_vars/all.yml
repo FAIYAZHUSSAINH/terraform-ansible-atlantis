@@ -1,0 +1,8 @@
+---
+ansible_user: "{{ lookup('ansible.builtin.env', 'TF_VAR_ssh_user') }}"
+
+ansible_ssh_private_key_file: "{{ lookup('ansible.builtin.env', 'TASK6_SSH_PRIVATE_KEY') }}"
+
+ansible_python_interpreter: /usr/bin/python3
+
+ansible_ssh_common_args: "-o StrictHostKeyChecking=accept-new"

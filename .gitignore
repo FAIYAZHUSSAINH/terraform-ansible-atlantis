@@ -1,0 +1,15 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!terraform/lab.auto.tfvars
+
+collections/
+*.retry
+*.log
+.env
+.vscode/
+
+*.pem
+*.key
