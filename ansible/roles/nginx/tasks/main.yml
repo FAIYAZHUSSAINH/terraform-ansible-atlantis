@@ -1,0 +1,52 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: "{{ nginx_package }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create website directory
+  ansible.builtin.file:
+    path: "{{ nginx_document_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Deploy website
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ nginx_document_root }}/index.html"
+    mode: '0644'
+
+- name: Deploy health file
+  ansible.builtin.copy:
+    src: health.txt
+    dest: "{{ nginx_document_root }}/health.txt"
+    mode: '0644'
+
+- name: Ensure Nginx is running
+  ansible.builtin.service:
+    name: "{{ nginx_service }}"
+    state: started
+    enabled: true
+
+- name: Deploy Nginx configuration
+  ansible.builtin.template:
+    src: site.conf.j2
+    dest: "{{ nginx_site_config }}"
+    mode: '0644'
+    backup: true
+  notify: Apply Nginx configuration
+
+- name: Execute pending handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify website endpoints
+  ansible.builtin.uri:
+    url: "http://localhost:{{ nginx_port }}{{ item }}"
+    status_code: 200
+  loop:
+    - /
+    - /health.txt

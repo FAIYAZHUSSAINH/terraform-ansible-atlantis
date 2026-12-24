@@ -1,0 +1,91 @@
+---
+- name: Install disk management packages
+  ansible.builtin.apt:
+    name: "{{ disk_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check additional disk
+  ansible.builtin.stat:
+    path: "{{ disk_device }}"
+    follow: true
+  register: data_disk
+
+- name: Validate additional disk
+  ansible.builtin.assert:
+    that:
+      - data_disk.stat.exists
+      - data_disk.stat.isblk | default(false)
+      - disk_device == '/dev/disk/by-id/google-ansible-data-disk'
+    fail_msg: "Expected data disk not found."
+
+- name: Resolve data disk
+  ansible.builtin.command: "readlink -f {{ disk_device }}"
+  register: resolved_disk
+  changed_when: false
+
+- name: Resolve boot disk
+  ansible.builtin.command:
+    cmd: readlink -f "{{ boot_disk_device }}"
+  register: boot_disk
+  changed_when: false
+
+- name: Protect boot disk
+  ansible.builtin.assert:
+    that:
+      - resolved_disk.stdout != boot_disk.stdout
+    fail_msg: "Refusing to modify the boot disk."
+
+- name: Create LVM partition
+  community.general.parted:
+    device: "{{ disk_device }}"
+    label: gpt
+    number: 1
+    name: lvm-data
+    flags:
+      - lvm
+    part_start: 1MiB
+    part_end: 100%
+    state: present
+
+- name: Wait for partition
+  ansible.builtin.wait_for:
+    path: "{{ disk_partition }}"
+    timeout: 30
+
+- name: Create physical volume and volume group
+  community.general.lvg:
+    vg: "{{ vg_name }}"
+    pvs: "{{ disk_partition }}"
+    remove_extra_pvs: false
+    state: present
+
+- name: Create logical volume
+  community.general.lvol:
+    vg: "{{ vg_name }}"
+    lv: "{{ lv_name }}"
+    size: "{{ lv_size }}"
+    shrink: false
+    state: present
+
+- name: Create ext4 filesystem
+  community.general.filesystem:
+    fstype: "{{ filesystem_type }}"
+    dev: "/dev/{{ vg_name }}/{{ lv_name }}"
+    force: false
+
+- name: Create mount directory
+  ansible.builtin.file:
+    path: "{{ mount_point }}"
+    state: directory
+    mode: '0755'
+
+- name: Mount logical volume persistently
+  ansible.posix.mount:
+    path: "{{ mount_point }}"
+    src: "/dev/{{ vg_name }}/{{ lv_name }}"
+    fstype: "{{ filesystem_type }}"
+    opts: defaults
+    state: mounted
+

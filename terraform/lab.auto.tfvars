@@ -1,0 +1,5 @@
+project_id = "project-96e2d0e9-5f39-4e1b-a76"
+region     = "asia-south1"
+zone       = "asia-south1-a"
+network    = "default"
+subnetwork = "default"

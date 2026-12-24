@@ -1,0 +1,27 @@
+---
+plugin: google.cloud.gcp_compute
+
+projects:
+  - project-96e2d0e9-5f39-4e1b-a76
+
+zones:
+  - asia-south1-a
+
+auth_kind: application
+
+filters:
+  - status = RUNNING
+  - labels.ansible_lab = task6-atlantis
+
+hostnames:
+  - name
+
+compose:
+  ansible_host: networkInterfaces[0].networkIP
+
+groups:
+  web: name.startswith('web-') or name.endswith('-web')
+  storage: name.startswith('storage-') or name.endswith('-storage')
+  database: name.startswith('db-') or name.endswith('-db')
+
+strict: true

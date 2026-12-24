@@ -1,0 +1,9 @@
+version: 3
+
+projects:
+  - name: task6
+    dir: terraform
+    workspace: default
+
+    autoplan:
+      enabled: false

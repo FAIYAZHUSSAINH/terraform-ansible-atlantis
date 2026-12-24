@@ -1,0 +1,8 @@
+---
+nginx_package: nginx
+nginx_service: nginx
+nginx_port: 80
+
+nginx_document_root: /var/www/html
+nginx_page_title: "Ansible Website"
+nginx_page_content: "Configured using Ansible Roles"

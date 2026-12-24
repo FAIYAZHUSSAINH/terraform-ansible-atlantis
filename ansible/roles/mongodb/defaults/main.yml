@@ -1,0 +1,12 @@
+---
+mongodb_version: "8.0"
+mongodb_package: mongodb-org
+mongodb_service: mongod
+
+mongodb_key_url: "https://pgp.mongodb.com/server-{{ mongodb_version }}.asc"
+
+mongodb_key_path: "/etc/apt/keyrings/mongodb-server-{{ mongodb_version }}.asc"
+
+mongodb_repository: "deb [signed-by={{ mongodb_key_path }}] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/{{ mongodb_version }} multiverse"
+mongodb_port: 27017
+mongodb_log_verbosity: 0
