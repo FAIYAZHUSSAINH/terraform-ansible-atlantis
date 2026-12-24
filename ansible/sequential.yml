@@ -1,6 +1,10 @@
 ---
-- name: Configure servers sequentially
-  hosts: all
+# ==========================================
+# APPROACH 1: roles (ACTIVE)
+# ==========================================
+
+- name: Configure Web Servers
+  hosts: web
   become: true
   serial: 1
   any_errors_fatal: true
@@ -16,21 +20,208 @@
       ansible.builtin.setup:
       tags: always
 
-  tasks:
-    - name: Configure Nginx
-      ansible.builtin.import_role:
-        name: nginx
-      when: "'web' in group_names"
+  roles:
+    - role: nginx
       tags: nginx
 
-    - name: Configure LVM
-      ansible.builtin.import_role:
-        name: disk_partitioning
-      when: "'storage' in group_names"
+
+- name: Configure Storage Servers
+  hosts: storage
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Wait for connection
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+      tags: always
+
+    - name: Gather facts
+      ansible.builtin.setup:
+      tags: always
+
+  roles:
+    - role: disk_partitioning
       tags: storage
 
-    - name: Configure MongoDB
-      ansible.builtin.import_role:
-        name: mongodb
-      when: "'database' in group_names"
+
+- name: Configure Database Servers
+  hosts: database
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Wait for connection
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+      tags: always
+
+    - name: Gather facts
+      ansible.builtin.setup:
+      tags: always
+
+  roles:
+    - role: mongodb
       tags: mongodb
+
+
+# ==========================================
+# APPROACH 2: import_role (STATIC)
+# ==========================================
+
+# - name: Configure Web Servers
+#   hosts: web
+#   become: true
+#   serial: 1
+#   any_errors_fatal: true
+#   gather_facts: false
+#
+#   pre_tasks:
+#     - name: Wait for connection
+#       ansible.builtin.wait_for_connection:
+#         timeout: 300
+#       tags: always
+#
+#     - name: Gather facts
+#       ansible.builtin.setup:
+#       tags: always
+#
+#   tasks:
+#     - name: Configure Nginx
+#       ansible.builtin.import_role:
+#         name: nginx
+#       tags: nginx
+
+
+# - name: Configure Storage Servers
+#   hosts: storage
+#   become: true
+#   serial: 1
+#   any_errors_fatal: true
+#   gather_facts: false
+#
+#   pre_tasks:
+#     - name: Wait for connection
+#       ansible.builtin.wait_for_connection:
+#         timeout: 300
+#       tags: always
+#
+#     - name: Gather facts
+#       ansible.builtin.setup:
+#       tags: always
+#
+#   tasks:
+#     - name: Configure LVM
+#       ansible.builtin.import_role:
+#         name: disk_partitioning
+#       tags: storage
+
+
+# - name: Configure Database Servers
+#   hosts: database
+#   become: true
+#   serial: 1
+#   any_errors_fatal: true
+#   gather_facts: false
+#
+#   pre_tasks:
+#     - name: Wait for connection
+#       ansible.builtin.wait_for_connection:
+#         timeout: 300
+#       tags: always
+#
+#     - name: Gather facts
+#       ansible.builtin.setup:
+#       tags: always
+#
+#   tasks:
+#     - name: Configure MongoDB
+#       ansible.builtin.import_role:
+#         name: mongodb
+#       tags: mongodb
+
+
+# ==========================================
+# APPROACH 3: include_role (DYNAMIC)
+# ==========================================
+
+# - name: Configure Web Servers
+#   hosts: web
+#   become: true
+#   serial: 1
+#   any_errors_fatal: true
+#   gather_facts: false
+#
+#   pre_tasks:
+#     - name: Wait for connection
+#       ansible.builtin.wait_for_connection:
+#         timeout: 300
+#       tags: always
+#
+#     - name: Gather facts
+#       ansible.builtin.setup:
+#       tags: always
+#
+#   tasks:
+#     - name: Configure Nginx
+#       ansible.builtin.include_role:
+#         name: nginx
+#         apply:
+#           tags: nginx
+#       tags: nginx
+
+
+# - name: Configure Storage Servers
+#   hosts: storage
+#   become: true
+#   serial: 1
+#   any_errors_fatal: true
+#   gather_facts: false
+#
+#   pre_tasks:
+#     - name: Wait for connection
+#       ansible.builtin.wait_for_connection:
+#         timeout: 300
+#       tags: always
+#
+#     - name: Gather facts
+#       ansible.builtin.setup:
+#       tags: always
+#
+#   tasks:
+#     - name: Configure LVM
+#       ansible.builtin.include_role:
+#         name: disk_partitioning
+#         apply:
+#           tags: storage
+#       tags: storage
+
+
+# - name: Configure Database Servers
+#   hosts: database
+#   become: true
+#   serial: 1
+#   any_errors_fatal: true
+#   gather_facts: false
+#
+#   pre_tasks:
+#     - name: Wait for connection
+#       ansible.builtin.wait_for_connection:
+#         timeout: 300
+#       tags: always
+#
+#     - name: Gather facts
+#       ansible.builtin.setup:
+#       tags: always
+#
+#   tasks:
+#     - name: Configure MongoDB
+#       ansible.builtin.include_role:
+#         name: mongodb
+#         apply:
+#           tags: mongodb
+#       tags: mongodb
